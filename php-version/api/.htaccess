@@ -1,0 +1,4 @@
+# Never serve the config file (contains the database password)
+<FilesMatch "^config(\.sample)?\.php$">
+    Require all denied
+</FilesMatch>

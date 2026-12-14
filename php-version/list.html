@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping List</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            width: 100%;
+            max-width: 500px;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        #itemInput {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        #itemInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        #addBtn {
+            padding: 12px 25px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        #addBtn:hover {
+            background: #5568d3;
+        }
+
+        #addBtn:active {
+            transform: scale(0.98);
+        }
+
+        #shoppingList {
+            list-style: none;
+        }
+
+        .list-item {
+            background: #f8f9fa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .list-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .list-item.checked {
+            opacity: 0.6;
+            background: #d4edda;
+        }
+
+        .list-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .list-item span {
+            flex: 1;
+            font-size: 16px;
+            color: #333;
+            transition: all 0.3s;
+        }
+
+        .list-item.checked span {
+            text-decoration: line-through;
+            color: #6c757d;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .empty-message {
+            text-align: center;
+            color: #6c757d;
+            padding: 40px 20px;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛒 Shopping List</h1>
+
+        <div class="input-container">
+            <input
+                type="text"
+                id="itemInput"
+                placeholder="Enter a shopping item..."
+                autofocus
+            >
+            <button id="addBtn">Add</button>
+        </div>
+
+        <ul id="shoppingList">
+            <div class="empty-message">Try adding an item!</div>
+        </ul>
+    </div>
+    <script>
+        // Same-origin by default. If the page is on another domain, use the full URL,
+        // e.g. 'https://yourdomain.com/api/items.php', and set allowed_origin in config.php.
+        const API_URL = 'api/items.php';
+
+        const itemInput = document.getElementById('itemInput');
+        const addBtn = document.getElementById('addBtn');
+        const shoppingList = document.getElementById('shoppingList');
+
+        // Small fetch wrapper that throws on HTTP errors
+        async function api(method, url, body) {
+            const options = { method, headers: {} };
+            if (body !== undefined) {
+                options.headers['Content-Type'] = 'application/json';
+                options.body = JSON.stringify(body);
+            }
+            const response = await fetch(url, options);
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.error || response.statusText);
+            }
+            return data;
+        }
+
+        // Load items from the API
+        async function loadItems() {
+            try {
+                const items = await api('GET', API_URL);
+
+                shoppingList.innerHTML = '';
+
+                if (items.length === 0) {
+                    shoppingList.innerHTML = '<div class="empty-message">Try adding an item!</div>';
+                    return;
+                }
+
+                items.forEach(addItemToDOM);
+            } catch (error) {
+                console.error('Error loading items:', error);
+                alert('Failed to load data: ' + error.message);
+            }
+        }
+
+        // Add item to the DOM
+        function addItemToDOM(item) {
+            const li = document.createElement('li');
+            li.className = `list-item ${item.completed ? 'checked' : ''}`;
+
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.checked = item.completed;
+            checkbox.addEventListener('change', () => toggleItem(item.id, !item.completed));
+
+            const span = document.createElement('span');
+            span.textContent = item.name;
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.className = 'delete-btn';
+            deleteBtn.textContent = 'Delete';
+            deleteBtn.addEventListener('click', () => deleteItem(item.id));
+
+            li.appendChild(checkbox);
+            li.appendChild(span);
+            li.appendChild(deleteBtn);
+            shoppingList.appendChild(li);
+        }
+
+        // Add item
+        async function addItem() {
+            const text = itemInput.value.trim();
+
+            if (text === '') {
+                alert('Please enter an item!');
+                return;
+            }
+
+            try {
+                await api('POST', API_URL, { name: text });
+                itemInput.value = '';
+                loadItems();
+            } catch (error) {
+                console.error('Error adding item:', error);
+                alert('Failed to add the item: ' + error.message);
+            }
+        }
+
+        // Check/uncheck item
+        async function toggleItem(id, completed) {
+            try {
+                await api('PUT', API_URL, { id, completed });
+                loadItems();
+            } catch (error) {
+                console.error('Error toggling item:', error);
+                alert('Failed to update the status: ' + error.message);
+                loadItems();
+            }
+        }
+
+        // Delete item
+        async function deleteItem(id) {
+            try {
+                await api('DELETE', `${API_URL}?id=${encodeURIComponent(id)}`);
+                loadItems();
+            } catch (error) {
+                console.error('Error deleting item:', error);
+                alert('Failed to delete the item: ' + error.message);
+            }
+        }
+
+        // Event listeners
+        addBtn.addEventListener('click', addItem);
+        itemInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                addItem();
+            }
+        });
+
+        // Initial load
+        loadItems();
+    </script>
+</body>
+</html>
