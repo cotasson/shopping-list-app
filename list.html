@@ -176,7 +176,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        let supabase = null;
+        let db = null;
         const itemInput = document.getElementById('itemInput');
         const addBtn = document.getElementById('addBtn');
         const shoppingList = document.getElementById('shoppingList');
@@ -191,7 +191,7 @@
                 const config = await response.json();
 
                 if (config.success) {
-                    supabase = window.supabase.createClient(
+                    db = window.supabase.createClient(
                         config.supabaseUrl,
                         config.supabaseAnonKey
                     );
@@ -208,13 +208,13 @@
 
         // Load data from Supabase
         async function loadItems() {
-            if (!supabase) {
+            if (!db) {
                 console.error('Supabase not initialized');
                 return;
             }
 
             try {
-                const { data, error } = await supabase
+                const { data, error } = await db
                     .from('shopping_items')
                     .select('*')
                     .order('created_at', { ascending: true });
@@ -263,7 +263,7 @@
 
         // Add item
         async function addItem() {
-            if (!supabase) {
+            if (!db) {
                 alert('Supabase is not initialized.');
                 return;
             }
@@ -276,7 +276,7 @@
             }
 
             try {
-                const { error } = await supabase
+                const { error } = await db
                     .from('shopping_items')
                     .insert([{ name: text, completed: false }]);
 
@@ -293,7 +293,7 @@
         // Check/uncheck item
         async function toggleItem(id, currentStatus) {
             try {
-                const { error } = await supabase
+                const { error } = await db
                     .from('shopping_items')
                     .update({ completed: !currentStatus, updated_at: new Date().toISOString() })
                     .eq('id', id);
@@ -310,7 +310,7 @@
         // Delete item
         async function deleteItem(id) {
             try {
-                const { error } = await supabase
+                const { error } = await db
                     .from('shopping_items')
                     .delete()
                     .eq('id', id);
